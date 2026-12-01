@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreshCup Yogurt - โยเกิร์ตถ้วยโฮมเมด</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; border: 2px solid #000; padding: 20px; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🥣</span>
+        <h1 class="text-xl font-bold text-sky-600">FreshCup Yogurt</h1>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="switchTab('store')" id="btnStore" class="px-4 py-2 rounded-lg font-medium bg-sky-600 text-white">หน้าร้านสั่งซื้อ</button>
+        <button onclick="switchTab('warehouse')" id="btnWarehouse" class="px-4 py-2 rounded-lg font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">คลังสินค้า (หยิบ & แพ็ค)</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- STOREFRONT TAB -->
+  <main id="tabStore" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="bg-gradient-to-r from-sky-500 to-indigo-500 rounded-2xl p-8 text-white mb-8 shadow-md">
+      <h2 class="text-3xl font-bold mb-2">โยเกิร์ตถ้วยสดใหม่ ไขมันต่ำ โปรตีนสูง</h2>
+      <p class="text-sky-100">คัดสรรวัตถุดิบคุณภาพ ผลิตสดใหม่ทุกวัน พร้อมจัดส่งตรงถึงหน้าบ้าน</p>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold">รายการสินค้า (SKUs)</h3>
+      <button onclick="fetchData()" class="text-sm text-sky-600 hover:underline">↻ รีเฟรชสต็อก</button>
+    </div>
+    <div id="productList" class="grid md:grid-cols-2 gap-6 mb-10">
+      <div class="col-span-2 text-center py-10 text-slate-400">กำลังโหลดข้อมูลสินค้าจาก Google Sheet...</div>
+    </div>
+
+    <!-- Order Form -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-2xl mx-auto">
+      <h3 class="text-xl font-bold mb-4 text-slate-800">📝 แบบฟอร์มสั่งซื้อสินค้า</h3>
+      <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-4">
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">เลือกสินค้า (SKU)</label>
+            <select id="selectSku" required class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">จำนวน (ถ้วย)</label>
+            <input type="number" id="inputQty" min="1" value="1" required class="w-full border rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">ชื่อ-นามสกุล ผู้รับ</label>
+            <input type="text" id="inputName" placeholder="เช่น นายสมชาย ใจดี" required class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">เบอร์โทรศัพท์</label>
+            <input type="tel" id="inputPhone" placeholder="08X-XXX-XXXX" required class="w-full border rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">ที่อยู่สำหรับจัดส่ง</label>
+          <textarea id="inputAddress" rows="2" placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์" required class="w-full border rounded-lg px-3 py-2"></textarea>
+        </div>
+        <button type="submit" id="submitBtn" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl transition">
+          ยืนยันการสั่งซื้อและตัดสต็อก
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- WAREHOUSE PICK & PACK TAB -->
+  <section id="tabWarehouse" class="max-w-5xl mx-auto px-4 py-8 hidden">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <h2 class="text-2xl font-bold">📦 ระบบจัดการคลังสินค้า (Picking & Packing)</h2>
+        <p class="text-sm text-slate-500">ดึงข้อมูลจาก Google Sheet เพื่อหยิบสินค้า แพ็ค และพิมพ์ใบจ่าหน้าพัสดุ</p>
+      </div>
+      <button onclick="fetchData()" class="px-4 py-2 bg-white border rounded-lg text-sm font-medium hover:bg-slate-50">↻ อัปเดตข้อมูลล่าสุด</button>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto mb-8">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-100 border-b text-sm text-slate-600">
+            <th class="p-3">Order ID</th>
+            <th class="p-3">ลูกค้า</th>
+            <th class="p-3">รายการหยิบ (SKU)</th>
+            <th class="p-3">จำนวน</th>
+            <th class="p-3">สถานะ</th>
+            <th class="p-3 text-right">การดำเนินการ</th>
+          </tr>
+        </thead>
+        <tbody id="orderTableBody" class="divide-y text-sm"></tbody>
+      </table>
+    </div>
+
+    <!-- Shipping Label Preview -->
+    <div id="labelContainer" class="hidden max-w-xl mx-auto">
+      <div class="flex justify-between items-center mb-2">
+        <span class="font-bold text-slate-700">🖨️ ตัวอย่างใบจ่าหน้าพัสดุพร้อมแพ็ค</span>
+        <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg text-sm font-medium">พิมพ์ใบจ่าหน้าพัสดุ</button>
+      </div>
+      <div id="printArea" class="bg-white border-2 border-slate-800 rounded-lg p-6 shadow-sm">
+        <div class="flex justify-between border-b-2 border-slate-800 pb-3 mb-4">
+          <div>
+            <p class="text-xs text-slate-500">ผู้ส่ง (SENDER)</p>
+            <p class="font-bold">FreshCup Yogurt Warehouse</p>
+            <p class="text-xs">คลังสินค้าแช่เย็น กรุงเทพฯ 10900</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-slate-500">เลขที่คำสั่งซื้อ</p>
+            <p id="lblOrderId" class="font-mono font-bold text-lg">ORD-000000</p>
+          </div>
+        </div>
+        <div class="mb-4">
+          <p class="text-xs text-slate-500">ผู้รับ (RECEIVER)</p>
+          <p id="lblName" class="text-lg font-bold"></p>
+          <p id="lblPhone" class="text-sm font-medium mb-1"></p>
+          <p id="lblAddress" class="text-sm bg-slate-50 p-2 rounded border"></p>
+        </div>
+        <div class="border-t border-dashed border-slate-400 pt-3">
+          <p class="text-xs font-bold text-slate-600 mb-1">รายการสินค้าสำหรับหยิบและแพ็ค (PICKING LIST):</p>
+          <div class="flex justify-between items-center bg-sky-50 p-2 rounded border border-sky-200">
+            <span id="lblItem" class="font-bold text-sky-900"></span>
+            <span id="lblQty" class="font-bold text-sky-700 text-lg"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // *** วาง Web App URL จาก Google Apps Script ตรงนี้ ***
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwTwIxOox7NkG7F17G2kkEZ12RgZjTvPQtSBlfJCvai5ZAPGCd9ww_kfFy0iLaRm2iKQA/exec";
+
+    let inventoryData = [];
+    let ordersData = [];
+
+    function switchTab(tab) {
+      document.getElementById('tabStore').classList.toggle('hidden', tab !== 'store');
+      document.getElementById('tabWarehouse').classList.toggle('hidden', tab !== 'warehouse');
+      document.getElementById('btnStore').className = tab === 'store'
+        ? 'px-4 py-2 rounded-lg font-medium bg-sky-600 text-white'
+        : 'px-4 py-2 rounded-lg font-medium bg-slate-100 text-slate-700';
+      document.getElementById('btnWarehouse').className = tab === 'warehouse'
+        ? 'px-4 py-2 rounded-lg font-medium bg-sky-600 text-white'
+        : 'px-4 py-2 rounded-lg font-medium bg-slate-100 text-slate-700';
+    }
+
+    async function fetchData() {
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const data = await res.json();
+        inventoryData = data.inventory;
+        ordersData = data.orders;
+        renderProducts();
+        renderOrders();
+      } catch (err) {
+        alert("โหลดข้อมูลไม่สำเร็จ ตรวจสอบ URL ของ Apps Script หรือการตั้งค่าสิทธิ์ Anyone");
+      }
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('productList');
+      const select = document.getElementById('selectSku');
+      container.innerHTML = '';
+      select.innerHTML = '';
+
+      inventoryData.forEach(item => {
+        const fallbackImg = "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=600&q=80";
+        container.innerHTML += `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+            <img src="${item.image}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="h-48 w-full object-cover bg-slate-100" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-start mb-1">
+                  <span class="text-xs font-mono bg-sky-100 text-sky-700 px-2 py-0.5 rounded">${item.sku}</span>
+                  <span class="text-sm font-semibold ${item.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                    คงเหลือ: ${item.stock} ถ้วย
+                  </span>
+                </div>
+                <h4 class="text-lg font-bold mt-1">${item.name}</h4>
+              </div>
+              <div class="mt-4 flex justify-between items-center">
+                <span class="text-xl font-bold text-slate-800">${item.price} บาท/ถ้วย</span>
+                <button onclick="quickSelect('${item.sku}')" ${item.stock <= 0 ? 'disabled' : ''}
+                  class="px-3 py-1.5 rounded-lg text-sm font-medium ${item.stock > 0 ? 'bg-sky-50 text-sky-700 hover:bg-sky-100' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                  เลือกสั่งซื้อ
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (item.stock > 0) {
+          select.innerHTML += `<option value="${item.sku}">${item.sku} - ${item.name} (เหลือ ${item.stock} ถ้วย)</option>`;
+        }
+      });
+    }
+
+    function quickSelect(sku) {
+      document.getElementById('selectSku').value = sku;
+      document.getElementById('orderForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const sku = document.getElementById('selectSku').value;
+      const product = inventoryData.find(i => i.sku === sku);
+      const qty = Number(document.getElementById('inputQty').value);
+
+      if (!product || qty > product.stock) {
+        alert("จำนวนสินค้าเกินสต็อกที่มีอยู่!");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "กำลังบันทึกข้อมูลลง Google Sheet...";
+
+      const payload = {
+        action: "create_order",
+        sku: sku,
+        product_name: product.name,
+        qty: qty,
+        customer_name: document.getElementById('inputName').value,
+        phone: document.getElementById('inputPhone').value,
+        address: document.getElementById('inputAddress').value
+      };
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (result.success) {
+          alert(`สั่งซื้อสำเร็จ! รหัสออเดอร์: ${result.order_id}`);
+          document.getElementById('orderForm').reset();
+          await fetchData();
+        } else {
+          alert(result.message);
+        }
+      } catch (err) {
+        alert("เกิดข้อผิดพลาดในการส่งข้อมูล");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ยืนยันการสั่งซื้อและตัดสต็อก";
+      }
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById('orderTableBody');
+      tbody.innerHTML = '';
+
+      if (ordersData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">ยังไม่มีรายการสั่งซื้อ</td></tr>`;
+        return;
+      }
+
+      ordersData.slice().reverse().forEach(ord => {
+        const isPacked = ord.status.includes('แพ็คแล้ว');
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-mono font-semibold">${ord.order_id}</td>
+            <td class="p-3">
+              <div class="font-medium">${ord.customer_name}</div>
+              <div class="text-xs text-slate-500">${ord.phone}</div>
+            </td>
+            <td class="p-3"><span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">${ord.sku}</span> ${ord.product_name}</td>
+            <td class="p-3 font-bold">${ord.qty} ถ้วย</td>
+            <td class="p-3">
+              <span class="px-2 py-1 rounded-full text-xs font-medium ${isPacked ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                ${ord.status}
+              </span>
+            </td>
+            <td class="p-3 text-right space-x-1">
+              <button onclick='showLabel(${JSON.stringify(ord)})' class="px-2.5 py-1 bg-sky-600 text-white rounded text-xs hover:bg-sky-700">
+                ดูใบจ่าหน้า
+              </button>
+              ${!isPacked ? `
+                <button onclick="markAsPacked('${ord.order_id}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700">
+                  ยืนยันหยิบ & แพ็ค
+                </button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function showLabel(ord) {
+      document.getElementById('labelContainer').classList.remove('hidden');
+      document.getElementById('lblOrderId').textContent = ord.order_id;
+      document.getElementById('lblName').textContent = ord.customer_name;
+      document.getElementById('lblPhone').textContent = "โทร: " + ord.phone;
+      document.getElementById('lblAddress').textContent = ord.address;
+      document.getElementById('lblItem').textContent = `[${ord.sku}] ${ord.product_name}`;
+      document.getElementById('lblQty').textContent = `${ord.qty} ถ้วย`;
+      document.getElementById('labelContainer').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function markAsPacked(orderId) {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "update_status",
+          order_id: orderId,
+          status: "หยิบและแพ็คแล้ว (Packed)"
+        })
+      });
+      await fetchData();
+    }
+
+    fetchData();
+  </script>
+</body>
+</html>
